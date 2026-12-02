@@ -73,8 +73,11 @@ If both `key` and `range_end` are `"\0"`, the range is all keys.
 - `compare` is a conjunction: all predicates must hold for `success` ops to
   run, otherwise `failure` ops run. Responses are returned in op order.
 - Compare targets: `VERSION`, `CREATE`, `MOD`, `VALUE`, `LEASE`; results
-  `EQUAL`, `GREATER`, `LESS`, `NOT_EQUAL`. `range_end` compares against all
-  keys in the range.
+  `EQUAL`, `GREATER`, `LESS`, `NOT_EQUAL`.
+- If `range_end` is set, the compare applies to every key in the range and
+  holds only if **all** matched keys satisfy it.
+- On a missing key: `VALUE` compares are always false; numeric targets
+  compare against `0` (etcd zero value).
 - **Revision targets are synthesized**: keys have no real revisions in
   galadh, so `VERSION`/`CREATE`/`MOD` compare against a synthetic value —
   `0` when the key is absent, `1` when present. The etcd idiom
