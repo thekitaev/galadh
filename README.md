@@ -10,6 +10,13 @@ Project goal is educational. Current state is early alpha.
 
 It comes with two binaries: `gldh` is a server and `gldh-cli` is a client
 
+### Documentation
+
+- [Getting started](docs/getting-started.md) — install, run, client usage
+- [API reference](docs/api.md) — gRPC semantics and error codes
+- [galadh vs etcd](docs/etcd-compat.md) — known deviations from etcd
+- [Architecture](docs/architecture.md) — how the server works inside
+
 ### How-to
 ```bash
 # run server (add --data-dir DIR to persist across restarts, --addr HOST:PORT to pick an address)
@@ -31,7 +38,7 @@ value
 - [x] leases (grant/revoke/keepalive/time-to-live/expiry; lease attachments are not persisted)
 - [x] transactions (compare + success/failure branches, nested txns; VERSION/CREATE/MOD compares are synthesized {0,1} — "key exists" idioms are exact, `version == N` for N >= 2 is never true; empty keys are rejected)
 - [x] tests
-- [ ] docs
+- [x] docs
 - [ ] cluster
 - [ ] ???
 
