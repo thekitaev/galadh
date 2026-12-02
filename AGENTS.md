@@ -6,16 +6,21 @@ Guidance for coding agents (and humans) working in this repository.
 
 `galadh` is a simple key-value storage inspired by `etcd`, written in Rust.
 It aims to be wire-compatible with etcd's gRPC API (`etcdctl` compatibility is the goal).
-Project status: early alpha, educational. Data is in-memory only — there is no persistence yet.
+Project status: early alpha, educational. Data is in-memory by default;
+`--data-dir` enables snapshot-per-write persistence (no WAL).
 
 ## Layout
 
 - `proto/galadh.proto` — the API definition (simplified copy of etcd's KV/Watch/Lease services)
 - `src/proto/` — **generated** by `build.rs` from the `.proto`. Never hand-edit.
-- `src/server.rs` — `gldh` server binary (tonic). Currently hardcodes `127.0.0.1:2379`.
-- `src/client.rs` — `gldh-cli` client binary (clap + tonic).
+- `src/server.rs` — `gldh` server binary (tonic). Binds `127.0.0.1:2379` by
+  default; `--addr` overrides, `--data-dir` enables persistence.
+- `src/client.rs` — `gldh-cli` client binary (clap + tonic): get, put,
+  delete, put-if-absent, cas.
 - `src/stash/` — the `Stash` service implementing KV/Lease/Watch traits; range/delete logic lives here.
 - `src/trie/` — own prefix tree (`TrieMap`), `String`-keyed, sorted traversal.
+- `docs/` — user-facing documentation (api, getting-started, etcd-compat,
+  architecture). Keep in sync with AGENTS.md when semantics change.
 
 ## Build & test
 
