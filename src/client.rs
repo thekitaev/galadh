@@ -1,9 +1,10 @@
 mod proto;
 
 use crate::proto::galadh::kv_client::KvClient;
+use crate::proto::galadh::watch_client::WatchClient;
 use crate::proto::galadh::{
-    compare, request_op, Compare, DeleteRangeRequest, PutRequest, RangeRequest, RequestOp,
-    TxnRequest,
+    compare, event, request_op, watch_create_request, watch_request, Compare, DeleteRangeRequest,
+    PutRequest, RangeRequest, RequestOp, TxnRequest, WatchCreateRequest, WatchRequest,
 };
 
 use std::env;
@@ -49,6 +50,22 @@ enum Commands {
         key: String,
         expected: String,
         new: String,
+    },
+    /// watch a key (or prefix) and print events as they arrive;
+    /// press Ctrl-C to stop
+    Watch {
+        key: String,
+        #[clap(long)]
+        prefix: bool,
+        /// print the previous value with every event
+        #[clap(long)]
+        prev_kv: bool,
+        /// filter out put events
+        #[clap(long)]
+        no_put: bool,
+        /// filter out delete events
+        #[clap(long)]
+        no_delete: bool,
     },
 }
 
@@ -222,6 +239,86 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 Err(err) => {
                     log::error!("Err cas {}: {}", key, err);
                     std::process::exit(1);
+                }
+            }
+        }
+        Commands::Watch {
+            key,
+            prefix,
+            prev_kv,
+            no_put,
+            no_delete,
+        } => {
+            let mut watch_client = WatchClient::connect(cli.addr.clone()).await?;
+            // tonic 0.14: client-side request streams yield plain messages,
+            // not Result<Message, Status> like older tonics.
+            let (tx, rx) = tokio::sync::mpsc::channel::<WatchRequest>(16);
+
+            let mut filters = Vec::new();
+            if *no_put {
+                filters.push(watch_create_request::FilterType::Noput as i32);
+            }
+            if *no_delete {
+                filters.push(watch_create_request::FilterType::Nodelete as i32);
+            }
+
+            tx.send(WatchRequest {
+                request_union: Some(watch_request::RequestUnion::CreateRequest(
+                    WatchCreateRequest {
+                        key: key.clone().into_bytes(),
+                        range_end: if *prefix {
+                            prefix_end(key)
+                        } else {
+                            vec![]
+                        },
+                        filters,
+                        prev_kv: *prev_kv,
+                        watch_id: 0,
+                    },
+                )),
+            })
+            .await?;
+
+            let mut inbound = watch_client
+                .watch(tonic::Request::new(tokio_stream::wrappers::ReceiverStream::new(
+                    rx,
+                )))
+                .await?
+                .into_inner();
+
+            // Ctrl-C drops this future, which closes the request stream
+            // and tears the whole watch rpc down server-side.
+            while let Some(resp) = inbound.message().await? {
+                if resp.created {
+                    println!("watch created (id {})", resp.watch_id);
+                }
+                if resp.canceled {
+                    println!(
+                        "watch {} canceled{}",
+                        resp.watch_id,
+                        if resp.cancel_reason.is_empty() {
+                            String::new()
+                        } else {
+                            format!(": {}", resp.cancel_reason)
+                        }
+                    );
+                }
+                for ev in resp.events {
+                    let kv = ev.kv.unwrap_or_default();
+                    let k = String::from_utf8_lossy(&kv.key);
+                    let v = String::from_utf8_lossy(&kv.value);
+                    match event::EventType::try_from(ev.r#type) {
+                        Ok(event::EventType::Put) => println!("PUT {k}={v}"),
+                        Ok(event::EventType::Delete) => println!("DELETE {k}"),
+                        _ => println!("UNKNOWN {k}"),
+                    }
+                    if let Some(prev) = ev.prev_kv {
+                        println!(
+                            "  prev: {}={}",
+                            String::from_utf8_lossy(&prev.key),
+                            String::from_utf8_lossy(&prev.value)
+                        );
+                    }
                 }
             }
         }

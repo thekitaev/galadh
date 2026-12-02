@@ -48,6 +48,6 @@ value
 - [x] connection params (`--addr`)
 - [x] delete
 - [x] put-if-absent / cas (via Txn)
-- [ ] watch
+- [x] watch (key/prefix, `--prev-kv`, `--no-put`/`--no-delete` filters)
 - [ ] transactions (raw)
 - [ ] ???
