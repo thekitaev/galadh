@@ -113,7 +113,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cli = Cli::parse();
 
     if env::var("RUST_LOG").is_err() {
-        env::set_var("RUST_LOG", "info")
+        // safe: single-threaded, before any threads/runtime are spawned
+        unsafe { env::set_var("RUST_LOG", "info") }
     }
     env_logger::init();
 

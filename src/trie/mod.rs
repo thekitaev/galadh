@@ -130,10 +130,10 @@ impl TrieNode {
             !path.is_empty()
                 && path.as_slice() >= from
                 && to.is_none_or(|t| path.as_slice() < t.as_bytes())
-        }) {
-            if let Some(kv) = &self.kv {
-                out.push(KVPair(key.to_string(), kv.1.clone()));
-            }
+        })
+            && let Some(kv) = &self.kv
+        {
+            out.push(KVPair(key.to_string(), kv.1.clone()));
         }
 
         for (byte, child) in &self.children {

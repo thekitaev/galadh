@@ -27,7 +27,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = Args::parse();
 
     if std::env::var("RUST_LOG").is_err() {
-        std::env::set_var("RUST_LOG", "info")
+        // safe: single-threaded, before any threads/runtime are spawned
+        unsafe { std::env::set_var("RUST_LOG", "info") }
     }
     env_logger::init();
 
