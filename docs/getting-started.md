@@ -88,9 +88,26 @@ auto -> manual
 Both commands exit non-zero when the guard fails, which makes them usable
 in scripts.
 
+### Watching for changes
+
+```bash
+# watch a key or a whole prefix, Ctrl-C to stop
+$ gldh-cli watch conf --prefix
+watch created (id 1)
+PUT conf/a=1
+PUT conf/a=2
+  prev: conf/a=1
+
+# with previous values, without delete events
+$ gldh-cli watch conf --prefix --prev-kv --no-delete
+```
+
+Flags: `--prefix` (watch the whole prefix), `--prev-kv` (print the value
+before the change), `--no-put` / `--no-delete` (server-side event filters).
+
 ## What the client does not do yet
 
-`gldh-cli` covers KV only. Watching, leases and raw transactions are
+`gldh-cli` covers KV and watch. Leases and raw transactions are
 available over gRPC (see [api.md](api.md)) but have no CLI surface yet —
 see the client TODO in the README.
 
