@@ -16,7 +16,7 @@ Project status: early alpha, educational. Data is in-memory by default;
 - `src/server.rs` — `gldh` server binary (tonic). Binds `127.0.0.1:2379` by
   default; `--addr` overrides, `--data-dir` enables persistence.
 - `src/client.rs` — `gldh-cli` client binary (clap + tonic): get, put,
-  delete, put-if-absent, cas.
+  delete, put-if-absent, cas, watch.
 - `src/stash/` — the `Stash` service implementing KV/Lease/Watch traits; range/delete logic lives here.
 - `src/trie/` — own prefix tree (`TrieMap`), `String`-keyed, sorted traversal.
 - `docs/` — user-facing documentation (api, getting-started, etcd-compat,
